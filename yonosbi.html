@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Yono Lite SBI Clone</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sbi-red: #d8352f;
+            --sbi-dark-red: #b02a25;
+            --text-dark: #333333;
+            --text-light: #757575;
+            --bg-gray: #f2f2f2;
+            --white: #ffffff;
+            --border: #e0e0e0;
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0; padding: 0;
+            background-color: var(--bg-gray);
+            color: var(--text-dark);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 480px;
+            height: 100%;
+            background: var(--bg-gray);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        /* --- Header --- */
+        header {
+            background-color: var(--sbi-red);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .header-left h2 { margin: 0; font-size: 20px; font-weight: 500; }
+        .header-left span { font-size: 12px; opacity: 0.9; }
+        .user-avatar { width: 36px; height: 36px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        /* --- Main Content --- */
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            padding-bottom: 70px;
+        }
+
+        .view {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- Cards --- */
+        .card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .balance-card {
+            background: linear-gradient(135deg, var(--sbi-red), var(--sbi-dark-red));
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .balance-label { font-size: 14px; opacity: 0.9; margin-bottom: 5px; }
+        .balance-amount { font-size: 32px; font-weight: 700; margin: 0; }
+        .balance-action { margin-top: 15px; font-size: 13px; display: flex; align-items: center; gap: 5px; }
+
+        /* --- Account List --- */
+        .account-item {
+            background: white;
+            padding: 15px;
+            border-radius: var(--radius);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid var(--sbi-red);
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .account-item:active { background-color: #f9f9f9; }
+        .acc-type { font-weight: 600; font-size: 16px; color: var(--sbi-red); }
+        .acc-num { font-size: 13px; color: var(--text-light); }
+        .acc-bal { font-weight: 700; font-size: 16px; }
+
+        /* --- Details View --- */
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .detail-row:last-child { border-bottom: none; }
+        .d-label { color: var(--text-light); font-size: 14px; }
+        .d-value { font-weight: 500; font-size: 14px; text-align: right; max-width: 60%; }
+
+        .detail-header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--sbi-red);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* --- Action Grid --- */
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .action-icon {
+            width: 50px; height: 50px;
+            background: white;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            color: var(--sbi-red);
+        }
+        .action-label { font-size: 12px; color: var(--text-dark); }
+
+        /* --- Bottom Nav --- */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 65px;
+            background: white;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 20;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-light);
+            font-size: 11px;
+            gap: 4px;
+            cursor: pointer;
+        }
+        .nav-item.active { color: var(--sbi-red); }
+        .nav-item svg { width: 22px; height: 22px; fill: currentColor; }
+
+        /* --- Loader --- */
+        .loader-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.9);
+            display: none; align-items: center; justify-content: center; z-index: 100;
+            flex-direction: column;
+        }
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--sbi-red);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .back-btn {
+            background: none; border: none; color: var(--sbi-red);
+            font-size: 14px; font-weight: 500; display: flex; align-items: center;
+            gap: 5px; margin-bottom: 15px; cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Loader -->
+    <div id="loader" class="loader-overlay">
+        <div class="spinner"></div>
+        <p style="margin-top:10px; color:var(--sbi-red); font-weight:500;">Loading...</p>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <div class="header-left">
+            <h2>Yono Lite SBI</h2>
+            <span>Welcome, Customer</span>
+        </div>
+        <div class="user-avatar">CU</div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        
+        <!-- Dashboard View -->
+        <section id="view-dashboard" class="view active">
+            <!-- Main Balance -->
+            <div class="balance-card">
+                <div class="balance-label">Available Balance</div>
+                <h2 class="balance-amount" id="main-balance">₹ 0.00</h2>
+                <div class="balance-action">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    <span>Safe & Secure</span>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="action-grid">
+                <div class="action-item" onclick="showToast('Transfer Module')">
+                    <div class="action-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg></div>
+                    <div class="action-label">Transfer</div>
+                </div>
+                <div class="action-item" onclick="showToast('Scan QR Module')">
+                    <div class="action-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><rect x="7" y="7" width="10" height="10" rx="1"></rect></svg></div>
+                    <div class="action-label">Scan & Pay</div>
+                </div>
+                <div class="action-item" onclick="showToast('Service Request')">
+                    <div class="action-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div>
+                    <div class="action-label">Services</div>
+                </div>
+                <div class="action-item" onclick="showToast('More Options')">
+                    <div class="action-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></div>
+                    <div class="action-label">More</div>
+                </div>
+            </div>
+
+            <!-- Accounts Section Title -->
+            <div style="display:flex; justify-content:space-between; align-items:center; margin: 20px 0 10px;">
+                <h3 style="margin:0; font-size:16px; color:var(--text-dark);">My Accounts</h3>
+                <span style="font-size:12px; color:var(--sbi-red); font-weight:500;" onclick="showToast('View All')">See All</span>
+            </div>
+
+            <!-- Account List -->
+            <div id="account-list-container">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- Account Details View -->
+        <section id="view-details" class="view">
+            <button class="back-btn" onclick="navigateTo('dashboard')">
+                &larr; Back
+            </button>
+            <h3 style="text-align:center; margin-top:0; color:var(--text-light); font-size:14px;">Account Details</h3>
+            
+            <div class="card" style="text-align:center; padding:25px;">
+                <div style="font-size:14px; color:var(--text-light);">Available Balance</div>
+                <h2 id="detail-balance" style="color:var(--sbi-red); font-size:32px; margin:10px 0;">₹ 0.00</h2>
+                <div id="detail-type" style="background:#eee; display:inline-block; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600;">SAVINGS</div>
+            </div>
+
+            <div class="card">
+                <div class="detail-header">General Information</div>
+                <div class="detail-row">
+                    <span class="d-label">Account Number</span>
+                    <span class="d-value" id="detail-num">XXXXXXXXXX</span>
+                </div>
+                <div class="detail-row">
+                    <span class="d-label">CIF Number</span>
+                    <span class="d-value">87654321098</span>
+                </div>
+                <div class="detail-row">
+                    <span class="d-label">Branch Name</span>
+                    <span class="d-value" id="detail-branch">New Delhi Main</span>
+                </div>
+                <div class="detail-row">
+                    <span class="d-label">IFSC Code</span>
+                    <span class="d-value" id="detail-ifsc">SBIN0001234</span>
+                </div>
+                <div class="detail-row">
+                    <span class="d-label">MICR Code</span>
+                    <span class="d-value">110002002</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="detail-header">Limits & Status</div>
+                <div class="detail-row">
+                    <span class="d-label">Account Status</span>
+                    <span class="d-value" style="color:green;">Active</span>
+                </div>
+                <div class="detail-row">
+                    <span class="d-label">Lien Amount</span>
+                    <span class="d-value">₹ 0.00</span>
+                </div>
+                <div class="detail-row">
+                    <span class="d-label">Unclear Balance</span>
+                    <span class="d-value">₹ 1,200.00</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Passbook View (Mockup) -->
+        <section id="view-passbook" class="view">
+            <h3 style="margin-top:0; font-size:16px;">Mini Statement</h3>
+            <div id="passbook-list" style="padding-bottom:20px;">
+                <!-- Populated JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="navigateTo('dashboard')">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Accounts</span>
+        </div>
+        <div class="nav-item" onclick="showToast('Feature coming soon')">
+            <svg viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg>
+            <span>Cards</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('passbook')">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            <span>Passbook</span>
+        </div>
+        <div class="nav-item" onclick="showToast('Feature coming soon')">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span>More</span>
+        </div>
+    </nav>
+</div>
+
+<script>
+    // --- Mock Data: Different Bank Accounts ---
+    const accounts = [
+        {
+            id: 1,
+            type: "Savings Account",
+            number: "33011234567",
+            balance: 125450.50,
+            branch: "New Delhi Main Branch",
+            ifsc: "SBIN0003301"
+        },
+        {
+            id: 2,
+            type: "Current Account",
+            number: "33029876543",
+            balance: 45200.00,
+            branch: "Connaught Place",
+            ifsc: "SBIN0003302"
+        },
+        {
+            id: 3,
+            type: "PPF Account",
+            number: "33055555555",
+            balance: 1500000.00,
+            branch: "New Delhi Main Branch",
+            ifsc: "SBIN0003301"
+        }
+    ];
+
+    const transactions = [
+        { title: "NEFT- Amazon Pay", date: "25 Oct 2023", amount: -4500.00, type: "debit" },
+        { title: "Salary Credit", date: "24 Oct 2023", amount: 85000.00, type: "credit" },
+        { title: "ATM Withdrawal", date: "22 Oct 2023", amount: -2000.00, type: "debit" },
+        { title: "UPI-Starbucks", date: "21 Oct 2023", amount: -350.00, type: "debit" },
+    ];
+
+    // --- Init ---
+    document.addEventListener('DOMContentLoaded', () => {
+        // Show main account balance on dashboard (First account)
+        document.getElementById('main-balance').innerText = "₹ " + accounts[0].balance.toLocaleString('en-IN');
+        renderAccountList();
+        renderPassbook();
+    });
+
+    // --- Functions ---
+
+    // 1. Render List of Accounts (Summary)
+    function renderAccountList() {
+        const container = document.getElementById('account-list-container');
+        container.innerHTML = accounts.map(acc => `
+            <div class="account-item" onclick="viewAccountDetails(${acc.id})">
+                <div>
+                    <div class="acc-type">${acc.type}</div>
+                    <div class="acc-num">A/C: ${maskAccount(acc.number)}</div>
+                </div>
+                <div class="acc-bal">₹ ${acc.balance.toLocaleString('en-IN')}</div>
+            </div>
+        `).join('');
+    }
+
+    function maskAccount(num) {
+        return "XXXXXXXX" + num.slice(-4);
+    }
+
+    // 2. Navigate with Loading Effect
+    function navigateTo(viewId) {
+        showLoader();
+        
+        // Update Active Nav
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        
+        // Simulate Network Delay
+        setTimeout(() => {
+            document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+            document.getElementById('view-' + viewId).classList.add('active');
+            
+            if(viewId === 'dashboard') document.querySelectorAll('.nav-item')[0].classList.add('active');
+            if(viewId === 'passbook') document.querySelectorAll('.nav-item')[2].classList.add('active');
+
+            hideLoader();
+        }, 400);
+    }
+
+    // 3. View Specific Details
+    function viewAccountDetails(id) {
+        const acc = accounts.find(a => a.id === id);
+        if (!acc) return;
+
+        // Populate Detail View
+        document.getElementById('detail-balance').innerText = "₹ " + acc.balance.toLocaleString('en-IN');
+        document.getElementById('detail-type').innerText = acc.type.toUpperCase();
+        document.getElementById('detail-num').innerText = acc.number;
+        document.getElementById('detail-branch').innerText = acc.branch;
+        document.getElementById('detail-ifsc').innerText = acc.ifsc;
+
+        navigateTo('details');
+    }
+
+    // 4. Render Passbook
+    function renderPassbook() {
+        const list = document.getElementById('passbook-list');
+        list.innerHTML = transactions.map(t => `
+            <div class="card" style="display:flex; justify-content:space-between; margin-bottom:10px; padding:10px 15px;">
+                <div>
+                    <div style="font-weight:500; font-size:14px;">${t.title}</div>
+                    <div style="font-size:12px; color:#757575;">${t.date}</div>
+                </div>
+                <div style="font-weight:600; color: ${t.type === 'credit' ? 'green' : '#333'};">
+                    ${t.type === 'credit' ? '+' : ''}₹ ${Math.abs(t.amount).toLocaleString('en-IN')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // 5. Utility: Loader & Toast
+    function showLoader() {
+        document.getElementById('loader').style.display = 'flex';
+    }
+    function hideLoader() {
+        document.getElementById('loader').style.display = 'none';
+    }
+
+    function showToast(msg) {
+        // Create a temporary toast
+        const toast = document.createElement('div');
+        toast.innerText = msg;
+        toast.style.cssText = `
+            position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.8); color: white; padding: 10px 20px; 
+            border-radius: 20px; font-size: 13px; z-index: 200; opacity:0; transition:opacity 0.3s;
+        `;
+        document.getElementById('app').appendChild(toast);
+        setTimeout(() => toast.style.opacity = '1', 10);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }, 2000);
+    }
+
+</script>
+</body>
+</html>
